@@ -1,0 +1,14 @@
+{
+  "name": "cari-takip-v71-online-test",
+  "builtAt": "2026-12-26T23:26:03.231Z",
+  "source": "Kod-V700.gs.txt",
+  "commit": "451f194761ddd691140f92d0d49d1476d3115f3b",
+  "isolatedDemo": true,
+  "productionConnected": false,
+  "sha256": {
+    "index.html": "c4faf753b5b242fffb23da7cf938d8d1a5e5853294235cf1f1994859bd53a3b5",
+    "cari-demo-shim.js": "192eb6bdf925fbef0189de63c06e9a54420dab9ebf3d8f17dda0a28df5576c40",
+    "xlsx.full.min.js": "ac8d774d39bb05a527f87912e2c283e237e3633120b31acf20bc6eef0e19eede",
+    "favicon.svg": "61c945ec8869ddd8f9e2310d5b1cb36185a4dd9a969fcee2e97cb384686b91be"
+  }
+}

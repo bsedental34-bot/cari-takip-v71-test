@@ -1,0 +1,9 @@
+{
+  "name": "Cari Takip V7.1 Online Test",
+  "short_name": "Cari Test",
+  "start_url": "./",
+  "display": "standalone",
+  "background_color": "#191D27",
+  "theme_color": "#8B0000",
+  "lang": "tr"
+}
