@@ -104,7 +104,7 @@ function generateSeed(){
  const id=p=>p+String(seq++).padStart(5,'0')
  const startDate='2026-07-01'
  customerNames.concat(supplierNames).forEach((n,i)=>{
-  rows.push({id:'card'+String(i+1).padStart(3,'0'),n,k:10,t:startDate,p:'',v:0,phone:'9053'+String(1000000+i*137).slice(0,7),clinic:n,city:['İstanbul','Ankara','İzmir','Bursa','Antalya'][i%5],address:'Sentetik test adresi '+(i+1),cur:'TRY',rate:1,tryv:0})
+  rows.push({id:'card'+String(i+1).padStart(3,'0'),n,k:10,t:startDate,p:'',v:0,phone:'9053'+String(1000000+i*137).slice(0,7),clinic:n,city:['İstanbul','Ankara','İzmir','Bursa','Antalya'][i%5],address:'Sentetik test adresi '+(i+1),owner:'Sentetik Yetkili '+(i+1),whatsapp:'9053'+String(1000000+i*137).slice(0,7),taxOffice:'Demo Vergi Dairesi',taxNo:String(1000000000+i),defCur:'TRY',activeState:i===3?'pasif':'aktif',cariNote:i===3?'Pasif örnek cari':'Sentetik kart notu',cur:'TRY',rate:1,tryv:0})
  })
  const sales=[]
  customerNames.forEach((name,ci)=>{
@@ -159,6 +159,9 @@ function generateSeed(){
  const overSale=movement(id('casec'),'Marmara Dental Center',0,'2026-12-11',[{n:'Rodyum Ayna No 5',q:2,u:500000}],'TRY',{ref:'CASE-C-SALE',docNo:'CASE-C-SALE'})
  rows.push(overSale)
  rows.push(cashMovement(id('casecpay'),'Marmara Dental Center',2,'2026-12-14',1200000,'TRY',{p:'Kontrol senaryosu fazla tahsilat',method:'Havale / EFT'}))
+ const crossSale=movement(id('casex'),'Atlas Ağız Sağlığı',0,'2026-12-12',[{n:'XM-R80 Açılı Cerrahi Başlık',q:1,u:100000,cur:'USD'}],'USD',{ref:'CASE-X-SALE',docNo:'CASE-X-SALE'})
+ rows.push(crossSale)
+ rows.push(cashMovement(id('casexpay'),'Atlas Ağız Sağlığı',2,'2026-12-15',2300000,'TRY',{p:'Çapraz döviz kontrol tahsilatı',link:crossSale.id,alloc:50000,allocCur:'USD',method:'Havale / EFT'}))
  const draftSeeds=[]
  for(let i=0;i<7;i++){
   const cur=i===2?'USD':i===5?'EUR':'TRY',t='2026-12-26'
