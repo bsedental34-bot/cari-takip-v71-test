@@ -170,8 +170,9 @@ function generateSeed(){
  rows.sort((a,b)=>a.t.localeCompare(b.t)||String(a.id).localeCompare(String(b.id)))
  return rows
 }
+function validDate(t){return /^\d{4}-\d{2}-\d{2}$/.test(String(t||''))&&!isNaN(Date.parse(t))&&new Date(t+'T00:00:00Z').toISOString().slice(0,10)===t}
 function validateShape(r){
- if(!r||!r.n||!r.id||!/^[-a-zA-Z0-9_]+$/.test(r.id)||!KINDS[r.k]||!Number.isSafeInteger(r.v)||r.v<(r.k===10?0:1)||!/^\d{4}-\d\d-\d\d$/.test(r.t))throw Error('Kayıt biçimi eksik veya hatalı.')
+ if(!r||!r.n||!r.id||!/^[-a-zA-Z0-9_]+$/.test(r.id)||!KINDS[r.k]||!Number.isSafeInteger(r.v)||r.v<(r.k===10?0:1)||!validDate(r.t))throw Error('Kayıt biçimi eksik veya hatalı.')
  const cur=String(r.cur||'TRY').toUpperCase()
  if(!['TRY','USD','EUR'].includes(cur))throw Error('Desteklenmeyen para birimi: '+cur)
  if(r.rate!==undefined&&!(Number.isFinite(Number(r.rate))&&Number(r.rate)>0&&Number(r.rate)<100000))throw Error('İşlem kuru geçersiz.')
@@ -185,15 +186,26 @@ function validateRows(rows){
  for(const r of rows){
   try{validateShape(r)}catch(e){return e.message}
   if(!['TRY','USD','EUR'].includes(cur(r)))return 'Desteklenmeyen para birimi: '+cur(r)
-  if(cur(r)!=='TRY'&&!(Number(r.rate)>0&&Number.isSafeInteger(Number(r.tryv))&&Number(r.tryv)>0))return r.n+' • Dövizli işlemin kuru veya TL karşılığı eksik.'
+  if(cur(r)!=='TRY'&&!(Number(r.rate)>0&&Number(r.rate)<100000&&Number.isSafeInteger(Number(r.tryv))&&Number(r.tryv)>0))return r.n+' • Dövizli işlemin kuru veya TL karşılığı eksik.'
   if([4,5].includes(r.k)&&cur(r)!=='TRY')return 'Resmî kasa işlemleri yalnızca TRY olabilir.'
   if(r.items?.length){
-   let total=0
+   let total=0,tolerant=false
    for(const i of r.items){
     if(!i.n||![i.q,i.u].every(v=>Number.isSafeInteger(v)&&v>0))return 'Ürün adını, miktarı ve fiyatı kontrol et.'
-    total+=i.q*i.u
+    if(String(i.cur||cur(r)).toUpperCase()!==cur(r))return 'Ürün satırı para birimi fiş para birimiyle uyuşmuyor.'
+    const discount=Number(i.discount||0),vat=Number(i.vat||0)
+    if(![discount,vat].every(v=>Number.isSafeInteger(v)&&v>=0))return 'Ürün iskonto veya KDV değeri geçersiz.'
+    const gross=i.q*i.u
+    if(!Number.isSafeInteger(gross))return 'Ürün satırı güvenli sayı sınırını aşıyor.'
+    const expected=gross-discount+vat
+    if(!Number.isSafeInteger(expected)||expected<0)return 'Ürün satırı iskonto/KDV sonrası geçersiz.'
+    const lineC=i.lineTotal===undefined?expected:Number(i.lineTotal)
+    if(!Number.isSafeInteger(lineC)||lineC<0)return 'Ürün satırı toplamı geçersiz.'
+    if(i.lineTotal!==undefined){tolerant=true;if(Math.abs(lineC-expected)>1)return 'Ürün satırı matematiksel olarak tutarsız: '+i.n}
+    total+=lineC
+    if(!Number.isSafeInteger(total))return 'Ürün toplamı güvenli sayı sınırını aşıyor.'
    }
-   if(total!==r.v)return 'Ürün toplamı ile fiş tutarı farklı.'
+   if(tolerant?Math.abs(total-r.v)>1:total!==r.v)return 'Ürün toplamı ile fiş tutarı farklı.'
   }
  }
  for(const r of rows)if(r.k===0)unpaid.set(r.id,r.v)
@@ -204,8 +216,11 @@ function validateRows(rows){
    const sale=byId.get(r.link)
    if(!sale||nm(sale.n)!==nm(r.n)||sale.k!==0||![2,4,8].includes(r.k)||sale.t>r.t)return 'Bağlı satışı, tarihi ve cariyi kontrol et.'
    if(sale.inv&&r.k!==8)return 'Önce faturayı kesip işareti kaldır.'
-   const cover=r.alloc!==undefined?Number(r.alloc):(cur(r)===cur(sale)?r.v:NaN)
-   if(!Number.isSafeInteger(cover)||cover<1)return r.n+' • Farklı para biriminde ödeme için kapatılan tutar açıkça girilmeli.'
+   if(r.allocCur&&String(r.allocCur).toUpperCase()!==cur(sale))return 'Kapatılan tutarın para birimi satışla uyuşmuyor.'
+   const same=cur(r)===cur(sale)
+   if(same&&r.alloc!==undefined&&Number(r.alloc)!==r.v)return r.n+' • Aynı para biriminde kapatılan tutar ödeme tutarıyla uyuşmuyor.'
+   const cover=same?r.v:Number(r.alloc)
+   if(!same&&(String(r.allocCur||'').toUpperCase()!==cur(sale)||!Number.isSafeInteger(cover)||cover<1))return r.n+' • Farklı para biriminde ödeme için kapatılan tutar açıkça girilmeli.'
    const left=unpaid.get(r.link)
    if(left===undefined||left<cover)return r.n+' • Satışın kalan tutarını aştın.'
    unpaid.set(r.link,left-cover)
